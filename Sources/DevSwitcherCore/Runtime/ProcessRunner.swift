@@ -5,7 +5,7 @@ public enum SpawnOutput: Sendable {
     /// アプリが所有する pipe。アプリが終了すると読み出し側が閉じるため、
     /// アプリより長く生きるプロセスには使わない。固定の補助コマンド専用。
     case pipes
-    /// アプリ終了後も残すサービスには、読み手の寿命に依存しないファイルを使う。
+    /// 独立した補助プロセスが容量を制限してファイルへ保存する。
     case files(standardOutput: URL, standardError: URL, append: Bool = false)
 }
 
@@ -22,6 +22,7 @@ public struct SpawnedProcess: Sendable {
     public let processGroupID: pid_t
     public let stdoutFD: Int32?
     public let stderrFD: Int32?
+    let logCollector: ChildProcess?
 }
 
 public enum ProcessSpawnError: Error, Sendable, CustomStringConvertible {
@@ -57,6 +58,8 @@ public enum ProcessRunner {
         var stdoutPipe: [Int32] = [-1, -1]
         var stderrPipe: [Int32] = [-1, -1]
         var openedDescriptors: [Int32] = []
+        var logCollector: ChildProcess?
+        defer { closeAll(openedDescriptors) }
 
         if case .pipes = output {
             guard pipe(&stdoutPipe) == 0 else {
@@ -74,7 +77,6 @@ public enum ProcessRunner {
         var fileActions: posix_spawn_file_actions_t?
         guard posix_spawn_file_actions_init(&fileActions) == 0 else {
             let code = errno
-            closeAll(openedDescriptors)
             throw ProcessSpawnError.attributeSetupFailed(errno: code)
         }
         defer { posix_spawn_file_actions_destroy(&fileActions) }
@@ -87,24 +89,13 @@ public enum ProcessRunner {
             posix_spawn_file_actions_adddup2(&fileActions, stdoutPipe[1], STDOUT_FILENO)
             posix_spawn_file_actions_adddup2(&fileActions, stderrPipe[1], STDERR_FILENO)
         case let .files(standardOutput, standardError, append):
-            // pipeだとアプリ終了後の書き込みでSIGPIPEになるため、子自身にファイルを開かせる。
-            // 起動単位でログを分け、前回セッションを新しいtailが再読込しないようtruncateする。
-            try prepareLogFile(at: standardOutput, append: append)
-            try prepareLogFile(at: standardError, append: append)
-            posix_spawn_file_actions_addopen(
-                &fileActions,
-                STDOUT_FILENO,
-                standardOutput.path,
-                O_WRONLY | O_APPEND | O_NOFOLLOW | (append ? 0 : O_TRUNC),
-                0o644
-            )
-            posix_spawn_file_actions_addopen(
-                &fileActions,
-                STDERR_FILENO,
-                standardError.path,
-                O_WRONLY | O_APPEND | O_NOFOLLOW | (append ? 0 : O_TRUNC),
-                0o644
-            )
+            let collector = try LogCollector.start(output: standardOutput, error: standardError, append: append)
+            logCollector = collector.process
+            openedDescriptors += [collector.stdout, collector.stderr]
+            for (source, destination) in [(collector.stdout, STDOUT_FILENO), (collector.stderr, STDERR_FILENO)] {
+                let result = posix_spawn_file_actions_adddup2(&fileActions, source, destination)
+                guard result == 0 else { throw ProcessSpawnError.attributeSetupFailed(errno: result) }
+            }
         }
 
         let chdirResult = posix_spawn_file_actions_addchdir_np(
@@ -112,14 +103,12 @@ public enum ProcessRunner {
             command.workingDirectory.path
         )
         guard chdirResult == 0 else {
-            closeAll(openedDescriptors)
             throw ProcessSpawnError.attributeSetupFailed(errno: chdirResult)
         }
 
         var attributes: posix_spawnattr_t?
         guard posix_spawnattr_init(&attributes) == 0 else {
             let code = errno
-            closeAll(openedDescriptors)
             throw ProcessSpawnError.attributeSetupFailed(errno: code)
         }
         defer { posix_spawnattr_destroy(&attributes) }
@@ -160,48 +149,21 @@ public enum ProcessRunner {
             }
         }
 
-        if case .pipes = output {
-            // 書き込み側は子だけが持つ。親側を閉じないと EOF を検知できない。
-            close(stdoutPipe[1])
-            close(stderrPipe[1])
-        }
-
         guard spawnResult == 0 else {
-            if case .pipes = output {
-                closeAll([stdoutPipe[0], stderrPipe[0]])
-            }
             throw ProcessSpawnError.spawnFailed(errno: spawnResult, executable: executablePath)
         }
 
         switch output {
         case .pipes:
+            openedDescriptors.removeAll { $0 == stdoutPipe[0] || $0 == stderrPipe[0] }
             return SpawnedProcess(
                 pid: pid,
                 processGroupID: pid,
                 stdoutFD: stdoutPipe[0],
-                stderrFD: stderrPipe[0]
+                stderrFD: stderrPipe[0], logCollector: nil
             )
         case .files:
-            return SpawnedProcess(pid: pid, processGroupID: pid, stdoutFD: nil, stderrFD: nil)
-        }
-    }
-
-    private static func prepareLogFile(at url: URL, append: Bool) throws {
-        let fileManager = FileManager.default
-        // createFile は既存ファイルを置き換えるため、追記時は同じ inode を保持する。
-        if append, fileManager.fileExists(atPath: url.path) {
-            var info = stat()
-            guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
-                throw ProcessSpawnError.logFileUnavailable(path: url.path)
-            }
-            return
-        }
-        try fileManager.createDirectory(
-            at: url.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        guard fileManager.createFile(atPath: url.path, contents: nil) else {
-            throw ProcessSpawnError.logFileUnavailable(path: url.path)
+            return SpawnedProcess(pid: pid, processGroupID: pid, stdoutFD: nil, stderrFD: nil, logCollector: logCollector)
         }
     }
 

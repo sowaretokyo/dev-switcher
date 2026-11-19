@@ -75,3 +75,9 @@ Run catalog validation, `swift build`, and `swift test`. Swift Testing covers pa
 Localization tests cover preference ordering, region variants and unsupported languages, both catalog resources, placeholder reordering and literal user data, nested errors, state labels, confirmation content, both import guides, unchanged serialized settings, relocated bundles, and failure on missing resources. Render long English text at the minimum window size and inspect it.
 
 Known lifecycle limitation: bulk operations save hints around the transaction, leaving a possible gap if the app is forcibly terminated after an early process starts but before the next save. Whether this loses process tracking requires dedicated verification and a separate priority decision; localization does not change that behavior.
+
+## Bounded local logs
+
+`DevSwitcherLogWriter` is a bundled C/POSIX executable with no added external dependency. `LogCollector` starts it in a separate session, verifies readiness, then connects the development process's stdout/stderr pipes. It survives app termination and exits at EOF. Per-stream locks coordinate start/stop writers and readers; two 10 MiB files bound retention. Files use 600 and app-owned directories use 700. Persistence failures are recorded in `.error` and terminate the collector rather than silently discarding output.
+
+`LogFileTail` follows inode/offset positions through rotation, closes descriptors between batches to release deleted files, and reports skipped generations. The helper is built for both architectures and signed before the enclosing app. Processes launched by an older version need a restart before this output path applies.

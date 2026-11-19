@@ -36,3 +36,17 @@ Homebrew cask support requires a public download URL and stable versioning.
 Menu-bar status/switching and a global hotkey may improve switching speed. They require consistent operation locking and progress across two interfaces, and a hotkey path for machines where the notch hides menu-bar items.
 
 Other demand-driven candidates include Compose one-shot service classification, runtime-hint persistence during forced app termination, Expo QR/LAN/tunnel controls, combined process logs, and individual stack start/stop. Do not implement them as part of localization.
+
+## Local file and log protection (2026-11-19)
+
+Supabase configuration targets are checked before reading; environment files and nonregular files are rejected. App-owned directories use 700 and logs, including existing files, use 600. Links and files owned by others are rejected. An independent collector retains two 10 MiB generations per stream after app exit. Environments launched by an older version require a stop/start. Secret redaction is outside this change.
+
+Rotation, tail initialization, and reads share the same locking contract. Skipped generations and persistence failures are reported. Rotation fixtures follow the production locking contract. Compose tests separately verify environment filtering/forbidden operations and short policy timeouts; production deadlines and safety checks are unchanged.
+
+Verification: the user's ordinary-terminal run on 2026-11-19 passed all 621 tests in 65 suites in 4.488 seconds, with zero issues. Seven log tests and six Compose runtime tests each passed 50 repetitions. Build, 17 Python packaging tests, 767 localized messages, shell syntax, diff checks, and the universal helper for both CPU architectures passed. Output after launcher exit and the production 10 MiB boundary were also verified.
+
+Runner limitation: the agent environment denies `kern.bootsessionuuid` with `EPERM`, causing 42 reports in hint persistence and handoff tests. SwiftPM's `--disable-sandbox` does not remove this restriction. No fixed ID or test skip is used; verify the full suite in an ordinary terminal. Xcode 27 resource-copy constraints required `--build-system native --disable-sandbox -Xswiftc -disable-sandbox`.
+
+Final cleanup names the pipe endpoints and clarifies descriptor ownership, removes unused truncation/file creation from permission protection, and deletes the investigation-only diagnostic script and temporary logs. After cleanup, the build, 13 focused tests, 17 packaging tests, 767 localized messages, shell syntax, and diff checks passed. The full 621-test run in the agent environment reported only the same 42 issues across the same 28 tests as before cleanup. The ordinary-terminal success above predates this cleanup. Regression tests and verification results are retained.
+
+Full native-app quit/relaunch/handoff, native error UI, and Intel hardware execution remain unverified. No signing, notarization, distribution, or real Docker/Supabase lifecycle operations were performed. Complete the checks in `DISTRIBUTION.md` before distribution.

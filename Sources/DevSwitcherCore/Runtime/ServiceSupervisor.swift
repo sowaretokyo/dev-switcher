@@ -219,6 +219,17 @@ public actor ServiceSupervisor {
         )
         self.continuation = continuation
 
+        if let collector = spawned.logCollector {
+            let path = logFiles.standardOutput.path
+            Task {
+                let status = await collector.waitForExit(timeout: nil)
+                if status?.isSuccess != true {
+                    // ディスク障害で.errorすら書けない場合も、補助プロセスの終了から通知する。
+                    continuation.yield(.logUnavailable(LogFileReadError.collectorFailed(path: path).description))
+                }
+            }
+        }
+
         // ログは受信順のまま continuation へ流す。actor を挟むと順序が崩れるため直接 yield する。
         if !appendOutput {
         do {

@@ -13,7 +13,7 @@ public enum ApplicationPaths {
                 create: true
             )
             let directory = base.appendingPathComponent(directoryName, isDirectory: true)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try PrivateFileStorage.prepareDirectory(directory)
             return directory
         } catch {
             throw ProjectStoreError.applicationSupportUnavailable(reason: error.localizedDescription)
@@ -24,7 +24,8 @@ public enum ApplicationPaths {
         let directory = try applicationSupportDirectory()
             .appendingPathComponent("logs", isDirectory: true)
         do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try PrivateFileStorage.prepareDirectory(directory)
+            try PrivateFileStorage.protectExistingFiles(in: directory)
         } catch {
             throw ProjectStoreError.applicationSupportUnavailable(reason: error.localizedDescription)
         }

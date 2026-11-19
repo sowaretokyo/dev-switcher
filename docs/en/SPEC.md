@@ -135,6 +135,12 @@ Ports are optional, never inferred from tags or stack types. A nonempty port lis
 
 Each unit has its own chronological stdout/stderr log. Both streams use normal text color; stderr counts are supplementary, not error badges. Follow the latest output by default, pausing while reading history. Preserve logs after stop; reset them at the next start attempt. Stack logs contain commands run by Dev Switcher. Combined logs are not supported.
 
+Ordinary-process stdout and stderr each retain two files of up to 10 MiB (40 MiB total per process). A separate log collector removes the oldest generation and continues collecting even after the app exits. Stop-command output and app-generated stop diagnostics share the same limit. If unread generations are removed before the UI catches up, the log reports the gap.
+
+App-owned storage directories use mode 700; logs and collector metadata use mode 600, including existing files. Symlinks, hardlinks, nonregular files and files owned by another user are rejected; permission and persistence failures are surfaced. This does not redact secrets printed by commands.
+
+Processes already launched by an older version retain their original output destination. Stop and start those environments with this version to enable bounded collection. Supabase configuration reads reject environment-file targets and nonregular files before reading, and do not follow links replaced after validation.
+
 ## Quit, relaunch, and persistence
 
 Quitting the app leaves processes and stacks running. Save definitions and revalidation hints, never a trusted running state. Use atomic writes in Application Support. Unreadable settings block new starts and modifications but retain recovery stop actions.

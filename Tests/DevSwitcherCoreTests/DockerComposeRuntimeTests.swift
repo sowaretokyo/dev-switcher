@@ -96,9 +96,32 @@ struct DockerComposeRuntimeTests {
         let environment = try ShellEnvironment(variables: ["PATH": directory.path + ":/usr/bin:/bin", "COMPOSE_PROJECT_NAME": "other", "COMPOSE_FILE": "other.yaml", "COMPOSE_PROFILES": "other"])
         let runner = ManagedStackProcessCommandRunner(environmentProvider: { environment })
         let command = CommandSpec(executable: "docker", arguments: ["compose", "-p", "shop", "-f", "/tmp/compose.yaml", "--profile", "*", "stop"], workingDirectory: directory)
-        let result = try await runner.run(command, policy: DockerComposeStackDriver.policy(timeout: .seconds(1)))
+        // 禁止操作と環境変数が検証対象。全体テストの並行実行中の起動遅延を
+        // 1秒の性能要件として扱わない。短いtimeoutの適用は別テストで確認する。
+        let policy = DockerComposeStackDriver.policy(timeout: .seconds(10))
+        let result = try await runner.run(command, policy: policy)
+        #expect(result.isSuccess)
         #expect(result.standardOutput == "unset|unset|unset")
         var forbidden = command; forbidden.arguments[forbidden.arguments.count - 1] = "down"
-        await #expect(throws: ComposeConfigurationError.self) { try await runner.run(forbidden, policy: DockerComposeStackDriver.policy(timeout: .seconds(1))) }
+        await #expect(throws: ComposeConfigurationError.self) { try await runner.run(forbidden, policy: policy) }
+    }
+
+    @Test("実行器の既定値より短いComposeポリシーの期限で補助コマンドを打ち切る")
+    func policyTimeoutOverridesRunnerDefault() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let executable = directory.appendingPathComponent("docker")
+        try "#!/bin/sh\nexec /bin/sleep 30\n".write(to: executable, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
+        let environment = try ShellEnvironment(variables: ["PATH": directory.path + ":/usr/bin:/bin"])
+        let runner = ManagedStackProcessCommandRunner(environmentProvider: { environment }, timeout: .seconds(10))
+        let command = CommandSpec(executable: "docker", arguments: ["compose", "-p", "shop", "-f", "/tmp/compose.yaml", "--profile", "*", "stop"], workingDirectory: directory)
+        do {
+            _ = try await runner.run(command, policy: DockerComposeStackDriver.policy(timeout: .milliseconds(100)))
+            Issue.record("期限を超えた補助コマンドが成功扱いになった")
+        } catch let CommandOutputError.timedOut(path, seconds) {
+            #expect(URL(fileURLWithPath: path).resolvingSymlinksInPath() == executable.resolvingSymlinksInPath())
+            #expect(seconds == 0.1)
+        }
     }
 }

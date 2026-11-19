@@ -111,3 +111,5 @@ Sparkle の Framework と補助プロセスもアプリへ同梱し、同じ Dev
 - Apple Silicon / Intel Macで確認した範囲を記録する。
 
 設定は`~/Library/Application Support/DevSwitcher`に保存される。更新時はアプリ本体だけを置き換え、このディレクトリは削除しない。
+
+ログ収集ヘルパー `Contents/MacOS/DevSwitcherLogWriter` はアプリと同じ2アーキテクチャで同梱・署名する。配布確認では、アプリ終了後の出力が保存され、stdout・stderrが各10 MiB×2世代を超えないことを確認する。旧版で起動済みの開発環境は、この版で一度停止・起動し直して容量制限を有効にする。

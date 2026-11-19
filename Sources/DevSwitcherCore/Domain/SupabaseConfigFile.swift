@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 public enum SupabaseConfigError: Error, Equatable, Sendable, CustomStringConvertible {
@@ -52,7 +53,28 @@ public enum SupabaseConfigFile {
         }
         let text: String
         do {
-            let data = try Data(contentsOf: url)
+            let resolvedPath = try PrivateFileStorage.canonicalPath(url)
+            let resolved = URL(fileURLWithPath: resolvedPath)
+            for candidate in [url, resolved] {
+                let name = candidate.lastPathComponent
+                guard name != ".env", name != ".envrc", !name.hasPrefix(".env.") else {
+                    throw SupabaseConfigError.unreadable(url, reason: L10n.text("環境設定ファイルを Supabase の設定として読むことはできません。"))
+                }
+            }
+            // 検証後の差し替えで、途中のディレクトリも含めリンクを辿らせない。
+            let fd = open(resolvedPath, O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else {
+                throw SupabaseConfigError.unreadable(url, reason: CStringDecoding.errorMessage(errno))
+            }
+            let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            defer { try? file.close() }
+            var info = stat()
+            guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
+                throw SupabaseConfigError.unreadable(url, reason: L10n.text("設定の読み取り対象は通常ファイルに限ります。"))
+            }
+            guard let data = try file.readToEnd() else {
+                throw SupabaseConfigError.projectIDMissing(url)
+            }
             guard let decoded = String(data: data, encoding: .utf8) else {
                 throw SupabaseConfigError.unreadable(
                     url,

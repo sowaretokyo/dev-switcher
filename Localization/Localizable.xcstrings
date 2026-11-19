@@ -12897,6 +12897,108 @@
           }
         }
       }
+    },
+    "環境設定ファイルを Supabase の設定として読むことはできません。": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "環境設定ファイルを Supabase の設定として読むことはできません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environment files cannot be read as Supabase configuration."
+          }
+        }
+      }
+    },
+    "設定の読み取り対象は通常ファイルに限ります。": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定の読み取り対象は通常ファイルに限ります。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuration must be a regular file."
+          }
+        }
+      }
+    },
+    "保存上限を超えた古いログは削除されました。": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存上限を超えた古いログは削除されました。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older log data exceeding the retention limit was removed."
+          }
+        }
+      }
+    },
+    "ログの保存処理に失敗しました（{0}）。プロセスの状態を確認してください。": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログの保存処理に失敗しました（{0}）。プロセスの状態を確認してください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log collection failed ({0}). Check the process status."
+          }
+        }
+      }
+    },
+    "ログの保存上限": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログの保存上限"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log retention limit"
+          }
+        }
+      }
+    },
+    "各プロセスの stdout・stderr をそれぞれ最大10 MiB×2世代保存します。古いログから削除され、アプリ終了後も上限を維持します。ログにはコマンドが出力した秘密情報が含まれる場合があります。": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各プロセスの stdout・stderr をそれぞれ最大10 MiB×2世代保存します。古いログから削除され、アプリ終了後も上限を維持します。ログにはコマンドが出力した秘密情報が含まれる場合があります。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For each process, stdout and stderr each retain two files of up to 10 MiB. Older logs are removed, including while the app is closed. Logs may contain secrets printed by commands."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

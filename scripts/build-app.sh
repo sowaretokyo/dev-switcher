@@ -30,13 +30,18 @@ LICENSE_SOURCE="$ROOT/LICENSE"
 [[ -s "$LICENSE_SOURCE" ]] || { echo "Missing or empty license: $LICENSE_SOURCE" >&2; exit 1; }
 
 BINARIES=()
+LOG_WRITERS=()
 for ARCH in arm64 x86_64; do
     BUILD_ARGS=(--package-path "$ROOT" --scratch-path "$BUILD_ROOT/$ARCH"
         -c release --triple "$ARCH-apple-macosx15.0" --product DevSwitcher)
     swift build "${BUILD_ARGS[@]}"
+    swift build --package-path "$ROOT" --scratch-path "$BUILD_ROOT/$ARCH" \
+        -c release --triple "$ARCH-apple-macosx15.0" --product DevSwitcherLogWriter
     BIN_DIR=$(swift build "${BUILD_ARGS[@]}" --show-bin-path)
     [[ -x "$BIN_DIR/DevSwitcher" ]] || { echo "Missing executable: $BIN_DIR/DevSwitcher" >&2; exit 1; }
     BINARIES+=("$BIN_DIR/DevSwitcher")
+    [[ -x "$BIN_DIR/DevSwitcherLogWriter" ]] || { echo "Missing log writer" >&2; exit 1; }
+    LOG_WRITERS+=("$BIN_DIR/DevSwitcherLogWriter")
     if [[ "$ARCH" == arm64 ]]; then
         RESOURCE_BUNDLE="$BIN_DIR/DevSwitcher_DevSwitcherApp.bundle"
     fi
@@ -51,7 +56,8 @@ SPARKLE_SOURCE="$SPARKLE_ARTIFACT/Sparkle.xcframework/macos-arm64_x86_64/Sparkle
 BUNDLE="$STAGING/DevSwitcher.app"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources" "$BUNDLE/Contents/Frameworks"
 xcrun lipo -create "${BINARIES[@]}" -output "$BUNDLE/Contents/MacOS/DevSwitcher"
-chmod +x "$BUNDLE/Contents/MacOS/DevSwitcher"
+xcrun lipo -create "${LOG_WRITERS[@]}" -output "$BUNDLE/Contents/MacOS/DevSwitcherLogWriter"
+chmod +x "$BUNDLE/Contents/MacOS/DevSwitcher" "$BUNDLE/Contents/MacOS/DevSwitcherLogWriter"
 ditto "$RESOURCE_BUNDLE" "$BUNDLE/Contents/Resources/DevSwitcher_DevSwitcherApp.bundle"
 ditto "$ICON_SOURCE" "$BUNDLE/Contents/Resources/AppIcon.icns"
 ditto "$LICENSE_SOURCE" "$BUNDLE/Contents/Resources/LICENSE"
@@ -68,6 +74,7 @@ fi
 plutil -lint "$BUNDLE/Contents/Info.plist"
 for ARCH in arm64 x86_64; do
     xcrun lipo "$BUNDLE/Contents/MacOS/DevSwitcher" -verify_arch "$ARCH"
+    xcrun lipo "$BUNDLE/Contents/MacOS/DevSwitcherLogWriter" -verify_arch "$ARCH"
     xcrun lipo "$BUNDLE/Contents/Frameworks/Sparkle.framework/Sparkle" -verify_arch "$ARCH"
 done
 
@@ -84,6 +91,7 @@ for COMPONENT in "$SPARKLE/XPCServices/Downloader.xpc" "$SPARKLE/XPCServices/Ins
     [[ -e "$COMPONENT" ]] || { echo "Missing Sparkle component: $COMPONENT" >&2; exit 1; }
     codesign "${SIGN_ARGS[@]}" "$COMPONENT"
 done
+codesign "${SIGN_ARGS[@]}" "$BUNDLE/Contents/MacOS/DevSwitcherLogWriter"
 codesign "${SIGN_ARGS[@]}" "$BUNDLE"
 codesign --verify --deep --strict --verbose=2 "$BUNDLE"
 mv "$BUNDLE" "$APP"

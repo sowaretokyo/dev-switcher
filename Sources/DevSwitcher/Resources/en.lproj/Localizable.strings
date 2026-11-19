@@ -348,7 +348,9 @@
 "ポート（任意）" = "Ports (optional)";
 "ラベル" = "Label";
 "レッド" = "Red";
+"ログの保存上限" = "Log retention limit";
 "ログの保存先が通常のファイルではありません（{0}）。" = "The log destination is not a regular file ({0}).";
+"ログの保存処理に失敗しました（{0}）。プロセスの状態を確認してください。" = "Log collection failed ({0}). Check the process status.";
 "ログを再開する引き継ぎ済みプロセスがありません。" = "No adopted process is available to resume log following.";
 "ログを開く" = "Open Logs";
 "ログインシェルから環境変数を取得できませんでした（出力が空です）。" = "Could not obtain environment variables from the login shell (empty output).";
@@ -412,6 +414,7 @@
 "作業ディレクトリ直下の既定ファイル" = "Default files directly in the working directory";
 "保存" = "Save";
 "保存できません" = "Cannot save";
+"保存上限を超えた古いログは削除されました。" = "Older log data exceeding the retention limit was removed.";
 "保存先: {0}" = "Saved in: {0}";
 "保存先が初期化されていません。" = "The storage location has not been initialized.";
 "保存時の設定を確認してSupabaseを手動停止するか、手掛かりを破棄してください。破棄してもSupabase自体は停止しません。" = "Review the saved configuration and stop Supabase manually, or discard the hints. Discarding hints does not stop Supabase.";
@@ -496,6 +499,7 @@
 "取り込めません。\n{0}" = "Cannot import.\n{0}";
 "取得できず" = "Unavailable";
 "取得不能" = "Unavailable";
+"各プロセスの stdout・stderr をそれぞれ最大10 MiB×2世代保存します。古いログから削除され、アプリ終了後も上限を維持します。ログにはコマンドが出力した秘密情報が含まれる場合があります。" = "For each process, stdout and stderr each retain two files of up to 10 MiB. Older logs are removed, including while the app is closed. Logs may contain secrets printed by commands.";
 "同じプロジェクト名の全 profile" = "All profiles with the same project name";
 "同じプロジェクト名の全 profile を停止します。設定した profile 以外も対象です。コンテナやボリュームは削除しません。" = "Stops all profiles with the same project name, including profiles not configured here. Containers and volumes are preserved.";
 "同じプロジェクト名の全 profile（設定外の profile を含む）" = "All profiles with the same project name (including unconfigured profiles)";
@@ -622,6 +626,7 @@
 "理由を取得できませんでした。" = "Could not obtain the reason.";
 "環境設定ファイルは読み取りません（{0}）。" = "Environment configuration files are not read ({0}).";
 "環境設定ファイルを Compose ファイルとして読むことはできません。" = "Environment configuration files cannot be read as Compose files.";
+"環境設定ファイルを Supabase の設定として読むことはできません。" = "Environment files cannot be read as Supabase configuration.";
 "登録されていません" = "None registered";
 "登録しているプロセス {0} 件とスタック {1} 件の設定は失われます。" = "Settings for {0} registered processes and {1} stacks will be removed.";
 "登録を解除" = "Unregister";
@@ -668,6 +673,7 @@
 "設定の保存先を利用できません。\n{0}" = "The settings location is unavailable.\n{0}";
 "設定の全項目を確認" = "Review All Settings";
 "設定の形式を変換しました" = "Settings format migrated";
+"設定の読み取り対象は通常ファイルに限ります。" = "Configuration must be a regular file.";
 "設定を読み込めません" = "Cannot load settings";
 "設定エラー" = "Configuration error";
 "設定ファイル" = "Configuration file";

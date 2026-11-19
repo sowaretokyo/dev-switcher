@@ -3050,7 +3050,9 @@ struct AppStateHandoffTests {
 
         // 直下だけでなく、ログの置き場まで含めて見る。
         // logs/ の中に増えるとディレクトリ一覧では気づけない。
-        let applicationSupport = try ApplicationPaths.applicationSupportDirectory()
+        // 保存先の準備は権限も変更するため、比較対象のパスだけを読み取り専用で取得する。
+        let base = try #require(FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first)
+        let applicationSupport = base.appendingPathComponent(ApplicationPaths.directoryName)
         func snapshot() throws -> [String] {
             let enumerator = FileManager.default.enumerator(atPath: applicationSupport.path)
             var entries: [String] = []

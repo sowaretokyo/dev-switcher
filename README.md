@@ -39,12 +39,14 @@ macOS 26 SDK を含む Xcode 26 以降が必要です。Swift 6 / Swift Package 
 
 ```bash
 open Package.swift               # Xcode で開く
+swift build                      # アプリとログ収集ヘルパーをビルド
 swift run DevSwitcher            # 起動
-swift build                      # ビルド
 swift test                       # テスト
 python3 scripts/localization.py --check
 python3 -B -m unittest discover -s Tests/Packaging -v
 ```
+
+実プロセスの手掛かり保存・引き継ぎテストは `kern.bootsessionuuid` の取得が必要です。同APIの取得が `Operation not permitted` になる環境では関連テストが連鎖的に失敗するため、通常のターミナルなど同APIを読み取れる環境で実行してください。`--disable-sandbox` はSwiftPM自身のsandboxを無効化するだけで、実行元の権限制限は解除しません。固定IDへの置換やテストのskipは行いません。
 
 実装方針は[アーキテクチャ](./docs/ARCHITECTURE.md)、今後の予定と検証状況は[ロードマップ](./docs/ROADMAP.md)を参照してください。
 

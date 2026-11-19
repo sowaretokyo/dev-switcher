@@ -821,10 +821,7 @@ public actor RuntimeRegistry {
         }
         if let message = warning {
             do {
-                let output = try FileHandle(forWritingTo: files.standardError)
-                defer { try? output.close() }
-                try output.seekToEnd()
-                try output.write(contentsOf: Data(("\n[Dev Switcher] " + message + "\n").utf8))
+                try await LogCollector.appendDiagnostic(message, files: files)
             } catch {
                 warning = message + L10n.text("\n停止コマンドの結果をログへ書き込めません。\n\(error)")
             }

@@ -170,6 +170,11 @@ struct ServiceDetailView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: Spacing.s)
+            if service.managedStackDefinition == nil {
+                Image(systemName: "info.circle")
+                    .accessibilityLabel(L10n.text("ログの保存上限"))
+                    .help(L10n.text("各プロセスの stdout・stderr をそれぞれ最大10 MiB×2世代保存します。古いログから削除され、アプリ終了後も上限を維持します。ログにはコマンドが出力した秘密情報が含まれる場合があります。"))
+            }
             Text(L10n.text("stderr はエラーとは限りません"))
                 .font(Typography.caption)
                 .foregroundStyle(.tertiary)
